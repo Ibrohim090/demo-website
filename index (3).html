@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MD — Mentor Dashboard</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', sans-serif; background: #FAFAF7; color: #1A1A16; min-height: 100vh;
+  }
+  .hidden { display: none !important; }
+
+  /* ---------- Login ---------- */
+  #loginScreen { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .login-card { background: #fff; border: 1px solid #E9E6DA; border-radius: 16px; padding: 36px; width: 100%; max-width: 360px; text-align: center; }
+  .login-logo { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 6px; }
+  .login-logo svg { width: 30px; height: 32px; }
+  .login-logo span { font-family: 'Sora', sans-serif; font-weight: 800; font-size: 22px; }
+  .login-card p.sub { color: #6B6A5E; font-size: 13px; margin-bottom: 26px; }
+  .login-card input { width: 100%; padding: 11px 14px; border-radius: 8px; border: 1.5px solid #E9E6DA; font-size: 14px; font-family: inherit; outline: none; margin-bottom: 12px; }
+  .login-card input:focus { border-color: #FFCC00; }
+  .login-card button { width: 100%; padding: 12px; border-radius: 8px; border: none; background: #FFCC00; color: #1A1A16; font-weight: 700; font-size: 14px; cursor: pointer; font-family: inherit; }
+  .login-card button:hover { filter: brightness(1.05); }
+  .login-hint { font-size: 11.5px; color: #A8A695; margin-top: 14px; }
+
+  /* ---------- Dashboard shell ---------- */
+  #dashboard { display: flex; min-height: 100vh; }
+  .sidebar { width: 220px; flex-shrink: 0; background: #14140F; color: #F5F3EA; padding: 20px 14px; display: flex; flex-direction: column; }
+  .sb-brand { display: flex; align-items: center; gap: 9px; padding: 4px 8px 22px; }
+  .sb-brand svg { width: 20px; height: 22px; }
+  .sb-brand-text { font-family: 'Sora', sans-serif; font-weight: 800; font-size: 16px; }
+  .sb-brand-sub { font-size: 10.5px; color: #A8A695; margin-top: 1px; }
+  .sb-section-label { font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; color: #6E6D62; padding: 10px 10px 6px; }
+  .sb-item {
+    display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 8px; cursor: pointer;
+    font-size: 13.5px; font-weight: 500; color: #C9C7B8; margin-bottom: 2px;
+  }
+  .sb-item:hover { background: #1D1D15; color: #F5F3EA; }
+  .sb-item.active { background: #FFCC00; color: #14140F; font-weight: 700; }
+  .sb-item .folder-icon { width: 16px; height: 13px; flex-shrink: 0; }
+  .sb-item.empty-folder { color: #52514A; cursor: default; }
+  .sb-item.empty-folder:hover { background: none; color: #52514A; }
+  .sb-count { margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: #6E6D62; }
+  .sb-item.active .sb-count { color: #14140F; }
+
+  .main-col { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .topbar { display: flex; align-items: center; gap: 14px; padding: 14px 26px; border-bottom: 1px solid #E9E6DA; background: #fff; }
+  .search-wrap { flex: 1; max-width: 420px; position: relative; }
+  .search-wrap input { width: 100%; padding: 9px 14px 9px 34px; border-radius: 8px; border: 1.5px solid #E9E6DA; font-size: 13.5px; font-family: inherit; outline: none; background: #FAFAF7; }
+  .search-wrap input:focus { border-color: #FFCC00; background: #fff; }
+  .search-icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: #A8A695; font-size: 13px; }
+  .topbar-spacer { flex: 1; }
+  .btn-plus {
+    width: 36px; height: 36px; border-radius: 8px; background: #FFCC00; color: #14140F; border: none;
+    font-size: 20px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .btn-plus:hover { filter: brightness(1.05); }
+  .account { position: relative; flex-shrink: 0; }
+  .account-btn {
+    width: 36px; height: 36px; border-radius: 50%; background: #1A1A16; color: #FFCC00; border: none;
+    font-weight: 700; font-size: 13px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .account-menu {
+    position: absolute; right: 0; top: 44px; background: #fff; border: 1px solid #E9E6DA; border-radius: 10px;
+    padding: 10px; width: 190px; box-shadow: 0 8px 24px rgba(0,0,0,.08); z-index: 20;
+  }
+  .account-menu .name { font-weight: 700; font-size: 13.5px; padding: 4px 8px 8px; border-bottom: 1px solid #E9E6DA; margin-bottom: 6px; }
+  .account-menu button { width: 100%; text-align: left; background: none; border: none; padding: 7px 8px; border-radius: 6px; font-size: 13px; cursor: pointer; font-family: inherit; color: #E05A3C; }
+  .account-menu button:hover { background: #FCEBEB; }
+
+  .content { flex: 1; padding: 26px 32px 50px; overflow-y: auto; }
+  .content h1 { font-family: 'Sora', sans-serif; font-size: 19px; font-weight: 800; margin-bottom: 4px; }
+  .content .lead { color: #6B6A5E; font-size: 13px; margin-bottom: 22px; }
+
+  .rec-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+  .rec-card { background: #fff; border: 1px solid #E9E6DA; border-radius: 12px; overflow: hidden; }
+  .rec-thumb { height: 110px; background: #1A1A16; display: flex; align-items: center; justify-content: center; color: #6E6D62; font-size: 26px; }
+  .rec-body { padding: 13px 14px; }
+  .rec-title { font-weight: 700; font-size: 13.5px; margin-bottom: 4px; }
+  .rec-meta { font-size: 11.5px; color: #A8A695; }
+  .rec-meta span { display: inline-flex; align-items: center; gap: 3px; margin-right: 10px; }
+  .rec-rating { margin-top: 8px; font-size: 12.5px; color: #B98900; font-weight: 600; }
+  .rec-comment { margin-top: 4px; font-size: 11.5px; color: #6B6A5E; font-style: italic; }
+
+  .empty-state { text-align: center; padding: 70px 0; color: #A8A695; font-size: 13.5px; }
+
+  /* ---------- New recording modal ---------- */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(20,20,15,.55); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 20px;
+  }
+  .modal-card { background: #fff; border-radius: 14px; padding: 28px; width: 100%; max-width: 420px; }
+  .modal-card h2 { font-family: 'Sora', sans-serif; font-size: 17px; margin-bottom: 4px; }
+  .modal-card .sub { color: #6B6A5E; font-size: 12.5px; margin-bottom: 20px; }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 12px; font-weight: 600; color: #6B6A5E; margin-bottom: 5px; }
+  .field input { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1.5px solid #E9E6DA; font-size: 14px; font-family: inherit; outline: none; }
+  .field input:focus { border-color: #FFCC00; }
+  .field input[readonly] { background: #FAFAF7; color: #6B6A5E; }
+  .field-err { font-size: 11.5px; color: #E05A3C; margin-top: 4px; display: none; }
+  .modal-actions { display: flex; gap: 10px; margin-top: 18px; }
+  .btn-primary { flex: 1; background: #FFCC00; color: #1A1A16; border: none; border-radius: 8px; padding: 11px; font-weight: 700; font-size: 13.5px; cursor: pointer; font-family: inherit; }
+  .btn-primary:hover { filter: brightness(1.05); }
+  .btn-ghost { background: #fff; border: 1.5px solid #E9E6DA; border-radius: 8px; padding: 11px 16px; font-size: 13.5px; cursor: pointer; font-family: inherit; }
+
+  /* ---------- Countdown + recording overlay ---------- */
+  #countdownOverlay {
+    position: fixed; inset: 0; background: #14140F; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 60;
+  }
+  #countdownOverlay video { max-width: 70%; max-height: 55%; border-radius: 10px; margin-bottom: 26px; background: #000; }
+  #countdownNum { font-family: 'Sora', sans-serif; font-size: 90px; font-weight: 800; color: #FFCC00; }
+
+  #recordingBar {
+    position: fixed; top: 0; left: 0; right: 0; background: #14140F; color: #F5F3EA; padding: 12px 26px;
+    display: flex; align-items: center; gap: 12px; z-index: 40;
+  }
+  .rec-dot { width: 10px; height: 10px; border-radius: 50%; background: #E05A3C; animation: pulse 1.2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+  #recordingBar .label { font-weight: 600; font-size: 13.5px; }
+  #recTimer { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #A8A695; }
+  #recordingBar .spacer { flex: 1; }
+  .btn-stop { background: #E05A3C; color: #fff; border: none; border-radius: 8px; padding: 8px 16px; font-weight: 700; font-size: 13px; cursor: pointer; font-family: inherit; }
+</style>
+</head>
+<body>
+
+<!-- ================= LOGIN ================= -->
+<div id="loginScreen">
+  <div class="login-card">
+    <div class="login-logo">
+      <svg viewBox="0 0 100 110"><polygon points="50,2 95,27 95,83 50,108 5,83 5,27" fill="#FFCC00"/></svg>
+      <span>MD</span>
+    </div>
+    <p class="sub">Mentor Dashboard — darslarni yozib olish tizimi</p>
+    <input id="loginName" type="text" placeholder="Ism Familiya">
+    <input id="loginPass" type="password" placeholder="Parol">
+    <button onclick="doLogin()">Kirish</button>
+    <p class="login-hint">Demo rejim — istalgan ism va parol bilan kirishingiz mumkin</p>
+  </div>
+</div>
+
+<!-- ================= DASHBOARD ================= -->
+<div id="dashboard" class="hidden">
+  <aside class="sidebar">
+    <div class="sb-brand">
+      <svg viewBox="0 0 100 110"><polygon points="50,2 95,27 95,83 50,108 5,83 5,27" fill="#FFCC00"/></svg>
+      <div>
+        <div class="sb-brand-text">MD</div>
+        <div class="sb-brand-sub">Mentor Dashboard</div>
+      </div>
+    </div>
+
+    <div class="sb-section-label">Papkalar</div>
+    <div class="sb-item active" data-view="recordings" onclick="switchView('recordings')">
+      <svg class="folder-icon" viewBox="0 0 20 16" fill="currentColor"><path d="M0 2a2 2 0 012-2h5l2 2h9a2 2 0 012 2v10a2 2 0 01-2 2H2a2 2 0 01-2-2V2z"/></svg>
+      Yozuvlar <span class="sb-count" id="countRecordings">0</span>
+    </div>
+    <div class="sb-item" data-view="leading" onclick="switchView('leading')">
+      <svg class="folder-icon" viewBox="0 0 20 16" fill="currentColor"><path d="M0 2a2 2 0 012-2h5l2 2h9a2 2 0 012 2v10a2 2 0 01-2 2H2a2 2 0 01-2-2V2z"/></svg>
+      Leading <span class="sb-count" id="countLeading">0</span>
+    </div>
+    <div class="sb-item empty-folder" data-view="empty">
+      <svg class="folder-icon" viewBox="0 0 20 16" fill="currentColor"><path d="M0 2a2 2 0 012-2h5l2 2h9a2 2 0 012 2v10a2 2 0 01-2 2H2a2 2 0 01-2-2V2z"/></svg>
+      Bo'sh papka
+    </div>
+  </aside>
+
+  <div class="main-col">
+    <div class="topbar">
+      <div class="search-wrap">
+        <span class="search-icon">⌕</span>
+        <input id="searchInput" placeholder="Qidirish..." oninput="renderCurrentView()">
+      </div>
+      <div class="topbar-spacer"></div>
+      <button class="btn-plus" onclick="openModal()" title="Yangi yozuv" aria-label="Yangi yozuv">+</button>
+      <div class="account">
+        <button class="account-btn" id="accountBtn" onclick="toggleAccountMenu()"></button>
+        <div class="account-menu hidden" id="accountMenu">
+          <div class="name" id="accountName"></div>
+          <button onclick="doLogout()">Chiqish</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="content" id="content"></div>
+  </div>
+</div>
+
+<!-- ================= NEW RECORDING MODAL ================= -->
+<div class="modal-backdrop hidden" id="modalBackdrop">
+  <div class="modal-card">
+    <h2>Yangi dars yozuvi</h2>
+    <p class="sub">Ma'lumotlarni to'ldiring, so'ng yozib olish boshlanadi</p>
+    <div class="field">
+      <label>Dars nomi</label>
+      <input id="lessonNameInput" type="text" placeholder="Masalan: Cloud xizmatlari — 1-dars">
+      <div class="field-err" id="lessonNameErr">Dars nomini kiriting</div>
+    </div>
+    <div class="field">
+      <label>Qatnashchilar soni</label>
+      <input id="participantsInput" type="number" min="1" placeholder="Masalan: 12">
+      <div class="field-err" id="participantsErr">Qatnashchilar sonini kiriting</div>
+    </div>
+    <div class="field">
+      <label>Mentor</label>
+      <input id="mentorNameInput" type="text" readonly>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-ghost" onclick="closeModal()">Bekor qilish</button>
+      <button class="btn-primary" onclick="beginCountdown()">Boshlash</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= COUNTDOWN OVERLAY ================= -->
+<div id="countdownOverlay" class="hidden">
+  <video id="countdownPreview" muted autoplay playsinline></video>
+  <div id="countdownNum">3</div>
+</div>
+
+<!-- ================= RECORDING BAR ================= -->
+<div id="recordingBar" class="hidden">
+  <span class="rec-dot"></span>
+  <span class="label" id="recLabel">Yozilmoqda...</span>
+  <span id="recTimer">00:00</span>
+  <span class="spacer"></span>
+  <button class="btn-stop" onclick="stopRecording()">Darsni tugatish</button>
+</div>
+
+<script>
+const SERVER_URL = window.location.origin;
+let currentMentor = '';
+let currentView = 'recordings';
+
+/* ---------- Demo ma'lumotlar (server ulanmaganda ko'rinishi uchun) ---------- */
+let recordings = [
+  { id: 'r1', title: 'Kolokatsiya xizmati — kirish darsi', mentor: 'Aziz Karimov', participants: 9, date: '2026-08-18', duration: '34:12' },
+  { id: 'r2', title: 'CSI va mijoz bilan muloqot', mentor: 'Dilnoza Yusupova', participants: 14, date: '2026-08-20', duration: '41:05' },
+  { id: 'r3', title: 'Beeinfo bazasidan tez qidirish', mentor: 'Aziz Karimov', participants: 11, date: '2026-08-22', duration: '18:47' },
+];
+let leadingReviews = [
+  { id: 'r1', title: 'Kolokatsiya xizmati — kirish darsi', mentor: 'Aziz Karimov', rating: 4, comment: 'Yaxshi tempda o\'tilgan, misollar aniq. Ovoz sifatini yaxshilash kerak.' },
+  { id: 'r2', title: 'CSI va mijoz bilan muloqot', mentor: 'Dilnoza Yusupova', rating: 5, comment: 'Ajoyib dars, real vaziyatlar ko\'p qo\'llanilgan.' },
+];
+
+/* ---------- Login ---------- */
+function doLogin() {
+  const name = document.getElementById('loginName').value.trim();
+  if (!name) { alert('Ism familiyangizni kiriting'); return; }
+  currentMentor = name;
+  document.getElementById('loginScreen').classList.add('hidden');
+  document.getElementById('dashboard').classList.remove('hidden');
+  document.getElementById('accountName').textContent = currentMentor;
+  document.getElementById('accountBtn').textContent = initials(currentMentor);
+  document.getElementById('mentorNameInput').value = currentMentor;
+  switchView('recordings');
+}
+function doLogout() {
+  currentMentor = '';
+  document.getElementById('dashboard').classList.add('hidden');
+  document.getElementById('loginScreen').classList.remove('hidden');
+  document.getElementById('loginName').value = '';
+  document.getElementById('loginPass').value = '';
+}
+function initials(name) {
+  return name.split(' ').filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
+}
+function toggleAccountMenu() {
+  document.getElementById('accountMenu').classList.toggle('hidden');
+}
+document.addEventListener('click', e => {
+  const acc = document.querySelector('.account');
+  if (acc && !acc.contains(e.target)) document.getElementById('accountMenu').classList.add('hidden');
+});
+
+/* ---------- Sidebar / views ---------- */
+function switchView(view) {
+  currentView = view;
+  document.querySelectorAll('.sb-item[data-view]').forEach(el => el.classList.toggle('active', el.dataset.view === view));
+  renderCurrentView();
+}
+
+function renderCurrentView() {
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  const content = document.getElementById('content');
+  document.getElementById('countRecordings').textContent = recordings.length;
+  document.getElementById('countLeading').textContent = leadingReviews.length;
+
+  if (currentView === 'recordings') {
+    const list = recordings.filter(r => !q || r.title.toLowerCase().includes(q) || r.mentor.toLowerCase().includes(q));
+    content.innerHTML = `
+      <h1>Yozuvlar</h1>
+      <p class="lead">Barcha yozib olingan darslar</p>
+      ${list.length ? `<div class="rec-grid">${list.map(cardHtml).join('')}</div>` : emptyHtml('Hech narsa topilmadi')}
+    `;
+  } else if (currentView === 'leading') {
+    const list = leadingReviews.filter(r => !q || r.title.toLowerCase().includes(q) || r.mentor.toLowerCase().includes(q));
+    content.innerHTML = `
+      <h1>Leading</h1>
+      <p class="lead">Yetakchi mentor tomonidan baholangan darslar</p>
+      ${list.length ? `<div class="rec-grid">${list.map(leadingCardHtml).join('')}</div>` : emptyHtml('Hali baholangan dars yo\'q')}
+    `;
+  } else {
+    content.innerHTML = `<h1>Bo'sh papka</h1><p class="lead">Kelajakda foydalanish uchun ajratilgan</p>${emptyHtml('Bu yerda hozircha hech narsa yo\'q')}`;
+  }
+}
+
+function emptyHtml(text) { return `<div class="empty-state">${text}</div>`; }
+
+function cardHtml(r) {
+  return `
+    <div class="rec-card">
+      <div class="rec-thumb">▶</div>
+      <div class="rec-body">
+        <div class="rec-title">${r.title}</div>
+        <div class="rec-meta">
+          <span>${r.mentor}</span>
+          <span>${r.participants} kishi</span>
+          <span>${r.duration}</span>
+        </div>
+      </div>
+    </div>`;
+}
+function leadingCardHtml(r) {
+  return `
+    <div class="rec-card">
+      <div class="rec-thumb">▶</div>
+      <div class="rec-body">
+        <div class="rec-title">${r.title}</div>
+        <div class="rec-meta"><span>${r.mentor}</span></div>
+        <div class="rec-rating">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</div>
+        <div class="rec-comment">"${r.comment}"</div>
+      </div>
+    </div>`;
+}
+
+/* ---------- New recording modal ---------- */
+function openModal() {
+  document.getElementById('lessonNameInput').value = '';
+  document.getElementById('participantsInput').value = '';
+  document.getElementById('lessonNameErr').style.display = 'none';
+  document.getElementById('participantsErr').style.display = 'none';
+  document.getElementById('mentorNameInput').value = currentMentor;
+  document.getElementById('modalBackdrop').classList.remove('hidden');
+}
+function closeModal() { document.getElementById('modalBackdrop').classList.add('hidden'); }
+
+let screenStream, camStream, audioCtx, mixedStream, mediaRecorder, chunks = [];
+let canvas, canvasCtx, drawLoopId, timerInterval, startTime;
+let pendingLesson = '', pendingParticipants = 0;
+
+async function beginCountdown() {
+  const lessonName = document.getElementById('lessonNameInput').value.trim();
+  const participants = document.getElementById('participantsInput').value;
+  let ok = true;
+  if (!lessonName) { document.getElementById('lessonNameErr').style.display = 'block'; ok = false; } else { document.getElementById('lessonNameErr').style.display = 'none'; }
+  if (!participants || Number(participants) < 1) { document.getElementById('participantsErr').style.display = 'block'; ok = false; } else { document.getElementById('participantsErr').style.display = 'none'; }
+  if (!ok) return;
+
+  pendingLesson = lessonName;
+  pendingParticipants = participants;
+
+  try {
+    screenStream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: true });
+    camStream = await navigator.mediaDevices.getUserMedia({ video: { width: 240, height: 180 }, audio: true });
+  } catch (err) {
+    alert('Ekran yoki kamera/mikrofonga ruxsat berilmadi: ' + err.message);
+    return;
+  }
+
+  closeModal();
+  setupMixedStream();
+
+  const preview = document.getElementById('countdownPreview');
+  preview.srcObject = mixedStream;
+  document.getElementById('countdownOverlay').classList.remove('hidden');
+
+  let n = 3;
+  const numEl = document.getElementById('countdownNum');
+  numEl.textContent = n;
+  const iv = setInterval(() => {
+    n -= 1;
+    if (n > 0) {
+      numEl.textContent = n;
+    } else {
+      clearInterval(iv);
+      document.getElementById('countdownOverlay').classList.add('hidden');
+      actuallyStartRecording();
+    }
+  }, 1000);
+}
+
+function setupMixedStream() {
+  canvas = document.createElement('canvas');
+  const screenSettings = screenStream.getVideoTracks()[0].getSettings();
+  canvas.width = screenSettings.width || 1280;
+  canvas.height = screenSettings.height || 720;
+  canvasCtx = canvas.getContext('2d');
+
+  const screenVideoEl = document.createElement('video');
+  screenVideoEl.srcObject = screenStream;
+  screenVideoEl.muted = true;
+  screenVideoEl.play();
+
+  const camVideoEl = document.createElement('video');
+  camVideoEl.srcObject = camStream;
+  camVideoEl.muted = true;
+  camVideoEl.play();
+
+  function draw() {
+    canvasCtx.drawImage(screenVideoEl, 0, 0, canvas.width, canvas.height);
+    const pipW = canvas.width * 0.22, pipH = pipW * 0.75;
+    const pipX = canvas.width - pipW - 20, pipY = canvas.height - pipH - 20;
+    canvasCtx.strokeStyle = '#FFCC00';
+    canvasCtx.lineWidth = 4;
+    canvasCtx.drawImage(camVideoEl, pipX, pipY, pipW, pipH);
+    canvasCtx.strokeRect(pipX, pipY, pipW, pipH);
+    drawLoopId = requestAnimationFrame(draw);
+  }
+  draw();
+
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const dest = audioCtx.createMediaStreamDestination();
+  if (camStream.getAudioTracks().length) audioCtx.createMediaStreamSource(new MediaStream(camStream.getAudioTracks())).connect(dest);
+  if (screenStream.getAudioTracks().length) audioCtx.createMediaStreamSource(new MediaStream(screenStream.getAudioTracks())).connect(dest);
+
+  const canvasStream = canvas.captureStream(30);
+  mixedStream = new MediaStream([...canvasStream.getVideoTracks(), ...dest.stream.getAudioTracks()]);
+}
+
+function actuallyStartRecording() {
+  chunks = [];
+  mediaRecorder = new MediaRecorder(mixedStream, { mimeType: 'video/webm;codecs=vp9,opus' });
+  mediaRecorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+  mediaRecorder.onstop = onRecordingStop;
+  mediaRecorder.start(1000);
+  screenStream.getVideoTracks()[0].onended = stopRecording;
+
+  document.getElementById('recLabel').textContent = pendingLesson;
+  document.getElementById('recordingBar').classList.remove('hidden');
+  startTime = Date.now();
+  timerInterval = setInterval(() => {
+    const s = Math.floor((Date.now() - startTime) / 1000);
+    document.getElementById('recTimer').textContent = String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0');
+  }, 500);
+}
+
+function stopRecording() {
+  if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+  cancelAnimationFrame(drawLoopId);
+  clearInterval(timerInterval);
+  [screenStream, camStream].forEach(s => s && s.getTracks().forEach(t => t.stop()));
+  if (audioCtx) audioCtx.close();
+  document.getElementById('recordingBar').classList.add('hidden');
+}
+
+async function onRecordingStop() {
+  const blob = new Blob(chunks, { type: 'video/webm' });
+  const safe = s => String(s).replace(/[^a-zA-Z0-9а-яА-ЯёЁ_\- ]/g, '').trim().replace(/\s+/g, '_');
+  const filename = `${safe(currentMentor)}__${safe(pendingLesson)}__${Date.now()}.webm`;
+
+  const s = Math.floor((Date.now() - startTime) / 1000);
+  const duration = String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0');
+  recordings.unshift({
+    id: 'r' + Date.now(), title: pendingLesson, mentor: currentMentor,
+    participants: pendingParticipants, date: new Date().toISOString().slice(0,10), duration,
+  });
+  switchView('recordings');
+
+  const form = new FormData();
+  form.append('recording', blob, filename);
+  form.append('mentor', currentMentor);
+  form.append('lesson', pendingLesson);
+  try {
+    await fetch(SERVER_URL + '/upload', { method: 'POST', body: form });
+  } catch { /* server ulanmagan bo'lishi mumkin — mahalliy ro'yxatda saqlanib qoladi */ }
+}
+
+renderCurrentView();
+</script>
+</body>
+</html>
